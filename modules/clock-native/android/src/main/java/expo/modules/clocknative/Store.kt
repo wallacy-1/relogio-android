@@ -166,6 +166,10 @@ object Store {
 
   fun snoozesJson(ctx: Context): String = read(ctx, "snoozes", "{}")
 
+  fun kitchenJson(ctx: Context): String = read(ctx, "kitchen", "[]")
+
+  fun saveKitchenJson(ctx: Context, json: String) = write(ctx, "kitchen", json)
+
   /** Toque em andamento, visível para o processo do app. */
   fun ringing(ctx: Context): RingInfo? = read(ctx, "ringing", "").takeIf { it.isNotBlank() }?.let {
     RingInfo.fromJson(JSONObject(it))

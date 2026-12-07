@@ -15,6 +15,13 @@
 
     <receiver android:name="expo.modules.clocknative.SnoozeCancelReceiver" android:exported="false" />
 
+    <receiver android:name="expo.modules.clocknative.KitchenActionReceiver" android:exported="false" />
+
+    <service
+      android:name="expo.modules.clocknative.KitchenService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback" />
+
     <receiver android:name="expo.modules.clocknative.BootReceiver" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

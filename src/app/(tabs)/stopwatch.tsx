@@ -1,14 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { KitchenView } from '@/components/kitchen/KitchenView';
+import { ModeButton, ModeSheet } from '@/components/kitchen/ModeSheet';
 import { Txt } from '@/components/Txt';
 import { TabHeader, Tag, tap } from '@/components/ui';
 import { fmtStopwatch, fmtStopwatchFull } from '@/lib/time';
 import { useNow } from '@/lib/useNow';
+import { useKitchen } from '@/store/kitchen';
 import { elapsedOf, useStopwatch } from '@/store/stopwatch';
 import { alpha, useTheme } from '@/theme';
 
@@ -45,21 +48,46 @@ function PillButton({ label, icon, primary, onPress }: { label: string; icon: Ic
 export default function StopwatchScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const mode = useKitchen((s) => s.mode);
+  const [picking, setPicking] = useState(false);
+  const params = useLocalSearchParams<{ action?: string; mode?: string }>();
+
+  // Ações vindas de notificação ou atalho (relogio://stopwatch?action=... ou ?mode=kitchen)
+  useEffect(() => {
+    const { action: a, mode: m } = params;
+    if (!a && !m) return;
+    if (m === 'kitchen' || m === 'standard') useKitchen.getState().setMode(m);
+    if (a) {
+      const s = useStopwatch.getState();
+      useKitchen.getState().setMode('standard');
+      if (a === 'start' || a === 'resume') s.start();
+      if (a === 'pause') s.pause();
+      if (a === 'lap') s.lap();
+      if (a === 'reset') s.reset();
+    }
+    router.setParams({ action: undefined, mode: undefined });
+  }, [params]);
+
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.bg }}>
+      <TabHeader
+        title="Cronômetro"
+        icon="history"
+        iconLabel="Histórico"
+        onIcon={() => router.push('/history')}
+        extra={<ModeButton onPress={() => setPicking(true)} />}
+      />
+      {mode === 'kitchen' ? <KitchenView /> : <StandardStopwatch />}
+      <ModeSheet visible={picking} onClose={() => setPicking(false)} />
+    </View>
+  );
+}
+
+function StandardStopwatch() {
+  const t = useTheme();
   const sw = useStopwatch();
   const now = useNow(33, sw.running).getTime();
   const elapsed = elapsedOf(sw, now);
-  const params = useLocalSearchParams<{ action?: string }>();
-
-  useEffect(() => {
-    const a = params.action;
-    if (!a) return;
-    const s = useStopwatch.getState();
-    if (a === 'start' || a === 'resume') s.start();
-    if (a === 'pause') s.pause();
-    if (a === 'lap') s.lap();
-    if (a === 'reset') s.reset();
-    router.setParams({ action: undefined });
-  }, [params]);
 
   const laps = useMemo(() => {
     const splits = sw.laps.map((total, i) => ({ n: i + 1, total, lap: total - (i ? sw.laps[i - 1] : 0) }));
@@ -74,8 +102,7 @@ export default function StopwatchScreen() {
   const idle = elapsed === 0 && !sw.running;
 
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.bg }}>
-      <TabHeader title="Cronômetro" icon="history" iconLabel="Histórico" onIcon={() => router.push('/history')} />
+    <View style={{ flex: 1 }}>
       <View style={{ gap: 18, paddingHorizontal: 24, paddingTop: 10 }}>
         <View style={{ width: 260, height: 260, alignSelf: 'center' }}>
           <Svg width={260} height={260} viewBox="0 0 260 260">

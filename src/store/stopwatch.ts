@@ -22,7 +22,7 @@ type StopwatchState = {
 };
 
 export const elapsedOf = (s: Pick<StopwatchState, 'running' | 'since' | 'accMs'>, now = Date.now()) =>
-  s.accMs + (s.running ? now - s.since : 0);
+  s.accMs + (s.running ? Math.max(0, now - s.since) : 0);
 
 export const useStopwatch = create<StopwatchState>()(
   persist(

@@ -11,10 +11,10 @@ import androidx.core.app.NotificationManagerCompat
 
 /** Notificações contínuas de timer, cronômetro e soneca enquanto rodam. */
 object Ongoing {
-  private const val CHANNEL = "ongoing"
+  const val CHANNEL = "ongoing"
   private const val STOPWATCH_ID = 4300
 
-  private fun ensureChannel(ctx: Context) {
+  fun ensureChannel(ctx: Context) {
     val nm = ctx.getSystemService(NotificationManager::class.java)
     if (nm.getNotificationChannel(CHANNEL) != null) return
     nm.createNotificationChannel(

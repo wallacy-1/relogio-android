@@ -1,10 +1,12 @@
 import { Tabs } from 'expo-router';
 
 import { BottomNav } from '@/components/BottomNav';
+import { useKitchenSync } from '@/store/kitchen';
 import { useTheme } from '@/theme';
 
 export default function TabsLayout() {
   const t = useTheme();
+  useKitchenSync();
   return (
     <Tabs
       tabBar={(props) => <BottomNav {...props} />}

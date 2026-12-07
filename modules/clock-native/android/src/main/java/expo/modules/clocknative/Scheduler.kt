@@ -13,12 +13,15 @@ object Scheduler {
   const val KIND_ALARM = "alarm"
   const val KIND_SNOOZE = "snooze"
   const val KIND_TIMER = "timer"
+  const val KIND_KITCHEN = "kitchen"
 
   private fun am(ctx: Context) = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
   private fun firePending(ctx: Context, kind: String, id: String, flags: Int = 0): PendingIntent? {
-    val intent = Intent(ctx, AlarmReceiver::class.java).apply {
-      action = "expo.modules.clocknative.FIRE.$kind"
+    // etapas da cozinha disparam no processo do app, onde vive o serviço que toca
+    val receiver = if (kind == KIND_KITCHEN) KitchenActionReceiver::class.java else AlarmReceiver::class.java
+    val intent = Intent(ctx, receiver).apply {
+      action = if (kind == KIND_KITCHEN) KitchenActionReceiver.ACTION_FIRE else "expo.modules.clocknative.FIRE.$kind"
       // data único por alarme para o PendingIntent não colidir entre ids
       data = Uri.parse("clock://$kind/$id")
       putExtra(EXTRA_KIND, kind)
@@ -114,8 +117,16 @@ object Scheduler {
     cancel(ctx, KIND_TIMER, id)
   }
 
+  fun scheduleKitchen(ctx: Context, id: String, at: Long) {
+    cancel(ctx, KIND_KITCHEN, id)
+    setExact(ctx, at, firePending(ctx, KIND_KITCHEN, id, PendingIntent.FLAG_UPDATE_CURRENT)!!)
+  }
+
+  fun cancelKitchen(ctx: Context, id: String) = cancel(ctx, KIND_KITCHEN, id)
+
   /** Reagenda tudo a partir do que está salvo. Usado no boot e após mudanças de hora. */
   fun rescheduleAll(ctx: Context) {
+    Kitchen.rescheduleAll(ctx)
     Store.alarms(ctx).forEach { scheduleAlarm(ctx, it) }
     val now = System.currentTimeMillis()
     Store.timers(ctx).forEach {

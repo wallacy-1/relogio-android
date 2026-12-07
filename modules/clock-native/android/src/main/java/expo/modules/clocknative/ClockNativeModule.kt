@@ -1,6 +1,7 @@
 package expo.modules.clocknative
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -30,7 +31,7 @@ class ClockNativeModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ClockNative")
 
-    Events("onRingStart", "onRingStop", "onSnoozeChange")
+    Events("onRingStart", "onRingStop", "onSnoozeChange", Kitchen.EVENT_CHANGED)
 
     OnCreate {
       val receiver = object : BroadcastReceiver() {
@@ -44,7 +45,13 @@ class ClockNativeModule : Module() {
       ringReceiver = receiver
       RingService.ensureChannel(ctx)
       publishShortcuts(ctx)
+      // o módulo pode nascer depois do onResume da activity e perder o primeiro aviso
+      val state = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }
+      Kitchen.setAppVisible(state.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND)
     }
+
+    OnActivityEntersForeground { Kitchen.setAppVisible(true) }
+    OnActivityEntersBackground { Kitchen.setAppVisible(false) }
 
     OnDestroy {
       ringReceiver?.let { r -> appContext.reactContext?.let { runCatching { it.unregisterReceiver(r) } } }
@@ -97,6 +104,10 @@ class ClockNativeModule : Module() {
     }
 
     Function("cancelStopwatchNotification") { Ongoing.cancelStopwatch(ctx) }
+
+    Function("setKitchen") { json: String -> Kitchen.set(ctx, json) }
+
+    Function("getKitchen") { Kitchen.json(ctx) }
 
     Function("getSnoozes") { Store.snoozesJson(ctx) }
 

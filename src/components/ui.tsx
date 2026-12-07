@@ -179,12 +179,25 @@ export function IconButton({ name, onPress, label, size = 22, color }: { name: I
   );
 }
 
-export function TabHeader({ title, icon, iconLabel, onIcon }: { title: string; icon: IconName; iconLabel: string; onIcon: () => void }) {
+export function TabHeader({
+  title,
+  icon,
+  iconLabel,
+  onIcon,
+  extra,
+}: {
+  title: string;
+  icon: IconName;
+  iconLabel: string;
+  onIcon: () => void;
+  extra?: ReactNode;
+}) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, paddingRight: 16, paddingBottom: 4, paddingLeft: 24 }}>
-      <Txt font="heading" size={28} accessibilityRole="header">
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 14, paddingRight: 16, paddingBottom: 4, paddingLeft: 24 }}>
+      <Txt font="heading" size={28} accessibilityRole="header" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Txt>
+      {extra}
       <IconButton name={icon} label={iconLabel} onPress={onIcon} />
     </View>
   );
