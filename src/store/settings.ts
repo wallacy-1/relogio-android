@@ -17,6 +17,7 @@ type SettingsState = {
   gradual: boolean;
   timerSound: Sound;
   timerVibrate: boolean;
+  onboarded: boolean;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 };
 
@@ -31,6 +32,7 @@ export const useSettings = create<SettingsState>()(
       gradual: true,
       timerSound: 'Sino',
       timerVibrate: false,
+      onboarded: false,
       set: (patch) => set(patch),
     }),
     {
