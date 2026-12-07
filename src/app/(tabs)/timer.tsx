@@ -34,7 +34,13 @@ const fromMs = (ms: number) => {
 
 function SetDuration({ onCancel, onStarted }: { onCancel?: () => void; onStarted: (id: string) => void }) {
   const t = useTheme();
-  const [digits, setDigits] = useState('500');
+  const [digits, setDigits] = useState('');
+  // Valor vindo de atalho (preset/recente): próxima tecla substitui em vez de concatenar
+  const [fresh, setFresh] = useState(false);
+  const pick = (d: string) => {
+    setDigits(d);
+    setFresh(true);
+  };
   const history = useHistory((s) => s.items);
   const ms = toMs(digits);
   const { h, m, s } = split(digits);
@@ -56,8 +62,9 @@ function SetDuration({ onCancel, onStarted }: { onCancel?: () => void; onStarted
 
   const press = (k: (typeof KEYS)[number]) => {
     tap();
-    if (k === 'del') return setDigits((d) => d.slice(0, -1));
-    setDigits((d) => (d + k).replace(/^0+/, '').slice(0, 6));
+    setFresh(false);
+    if (k === 'del') return setDigits((d) => (fresh ? '' : d.slice(0, -1)));
+    setDigits((d) => ((fresh ? '' : d) + k).replace(/^0+/, '').slice(0, 6));
   };
   const start = (total: number, label?: string) => {
     if (total <= 0) return;
@@ -87,7 +94,7 @@ function SetDuration({ onCancel, onStarted }: { onCancel?: () => void; onStarted
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {PRESETS.map((p) => (
-          <Btn key={p} label={`${p} min`} variant={ms === p * 60000 ? 'primary' : 'secondary'} onPress={() => setDigits(`${p}00`)} style={{ paddingVertical: 8, paddingHorizontal: 14 }} />
+          <Btn key={p} label={`${p} min`} variant={ms === p * 60000 ? 'primary' : 'secondary'} onPress={() => pick(`${p}00`)} style={{ paddingVertical: 8, paddingHorizontal: 14 }} />
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -145,7 +152,7 @@ function SetDuration({ onCancel, onStarted }: { onCancel?: () => void; onStarted
                   tap();
                   start(r.totalMs, r.label);
                 }}
-                onLongPress={() => setDigits(fromMs(r.totalMs))}
+                onLongPress={() => pick(fromMs(r.totalMs))}
                 style={({ pressed }) => ({
                   flexDirection: 'row',
                   alignItems: 'center',
