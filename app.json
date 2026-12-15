@@ -2,7 +2,7 @@
   "expo": {
     "name": "Relógio",
     "slug": "relogio",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "scheme": "relogio",
     "icon": "./assets/icon.png",
@@ -16,6 +16,7 @@
     ],
     "android": {
       "package": "com.wwallacy.relogio",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#474238",
         "foregroundImage": "./assets/android-icon-foreground.png",
