@@ -31,7 +31,7 @@ class ClockNativeModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ClockNative")
 
-    Events("onRingStart", "onRingStop", "onSnoozeChange", Kitchen.EVENT_CHANGED)
+    Events("onRingStart", "onRingStop", "onSnoozeChange", Kitchen.EVENT_CHANGED, Gym.EVENT_CHANGED)
 
     OnCreate {
       val receiver = object : BroadcastReceiver() {
@@ -108,6 +108,10 @@ class ClockNativeModule : Module() {
     Function("setKitchen") { json: String -> Kitchen.set(ctx, json) }
 
     Function("getKitchen") { Kitchen.json(ctx) }
+
+    Function("setGym") { json: String -> Gym.set(ctx, json) }
+
+    Function("getGym") { Gym.json(ctx) }
 
     Function("getSnoozes") { Store.snoozesJson(ctx) }
 

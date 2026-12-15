@@ -25,7 +25,8 @@ function subtitle(h: HistoryItem, use24: boolean) {
     return h.status === 'done' ? `${h.label} · concluído às ${hhmm(h.at, use24)}` : `${h.label} · cancelado aos ${fmtDuration(h.elapsedMs)}`;
   }
   const laps = h.laps ? ` · ${h.laps} voltas` : '';
-  return `${h.label}${laps} · ${hhmm(h.startedAt || h.at, use24)}`;
+  const sets = h.sets?.length ? ` · ${h.sets.reduce((a, b) => a + b, 0)} séries (${h.sets.join(' + ')})` : '';
+  return `${h.label}${laps}${sets} · ${hhmm(h.startedAt || h.at, use24)}`;
 }
 
 function Row({ h }: { h: HistoryItem }) {
@@ -44,7 +45,7 @@ function Row({ h }: { h: HistoryItem }) {
           backgroundColor: isTimer ? alpha(t.accent, 26) : alpha(t.accent2, 36),
         }}
       >
-        <Icon name={isTimer ? 'timer' : 'stopwatch'} size={20} />
+        <Icon name={h.kind === 'timer' ? 'timer' : h.sets?.length ? 'dumbbell' : 'stopwatch'} size={20} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt font="heading" size={20}>

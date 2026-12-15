@@ -29,6 +29,8 @@ type Events = {
   onSnoozeChange: () => void;
   /** Etapa tocou, OK ou adiar na notificação. */
   onKitchenChange: () => void;
+  /** Série feita, pular, OK ou +30 s na notificação. */
+  onGymChange: () => void;
 };
 
 declare class ClockNativeModule extends NativeModule<Events> {
@@ -44,6 +46,8 @@ declare class ClockNativeModule extends NativeModule<Events> {
   cancelStopwatchNotification(): void;
   setKitchen(json: string): void;
   getKitchen(): string;
+  setGym(json: string): void;
+  getGym(): string;
   /** JSON: id do alarme -> instante (ms) da soneca pendente. */
   getSnoozes(): string;
   cancelSnooze(id: string): void;

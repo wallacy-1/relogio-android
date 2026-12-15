@@ -4,6 +4,7 @@ import { FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
+import { GymView } from '@/components/gym/GymView';
 import { Icon, type IconName } from '@/components/Icon';
 import { KitchenView } from '@/components/kitchen/KitchenView';
 import { ModeButton, ModeSheet } from '@/components/kitchen/ModeSheet';
@@ -56,7 +57,7 @@ export default function StopwatchScreen() {
   useEffect(() => {
     const { action: a, mode: m } = params;
     if (!a && !m) return;
-    if (m === 'kitchen' || m === 'standard') useKitchen.getState().setMode(m);
+    if (m === 'kitchen' || m === 'standard' || m === 'gym') useKitchen.getState().setMode(m);
     if (a) {
       const s = useStopwatch.getState();
       useKitchen.getState().setMode('standard');
@@ -77,7 +78,7 @@ export default function StopwatchScreen() {
         onIcon={() => router.push('/history')}
         extra={<ModeButton onPress={() => setPicking(true)} />}
       />
-      {mode === 'kitchen' ? <KitchenView /> : <StandardStopwatch />}
+      {mode === 'kitchen' ? <KitchenView /> : mode === 'gym' ? <GymView /> : <StandardStopwatch />}
       <ModeSheet visible={picking} onClose={() => setPicking(false)} />
     </View>
   );

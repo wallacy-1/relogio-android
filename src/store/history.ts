@@ -6,7 +6,7 @@ import { uid } from '@/lib/time';
 
 export type HistoryItem =
   | { id: string; kind: 'timer'; at: number; label: string; totalMs: number; status: 'done' | 'canceled'; elapsedMs: number }
-  | { id: string; kind: 'stopwatch'; at: number; label: string; elapsedMs: number; laps: number; startedAt: number };
+  | { id: string; kind: 'stopwatch'; at: number; label: string; elapsedMs: number; laps: number; startedAt: number; sets?: number[] };
 
 type DistributiveOmit<T, K extends keyof any> = T extends unknown ? Omit<T, K> : never;
 

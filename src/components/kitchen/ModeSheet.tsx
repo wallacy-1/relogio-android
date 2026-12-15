@@ -11,6 +11,7 @@ import { Sheet } from './Sheet';
 const MODES: { value: StopwatchMode; label: string; desc: string; icon: IconName }[] = [
   { value: 'standard', label: 'Padrão', desc: 'Um cronômetro só, grande e simples.', icon: 'stopwatch' },
   { value: 'kitchen', label: 'Cozinha', desc: 'Vários cronômetros com nome e etapas que avisam sem parar a contagem.', icon: 'pot' },
+  { value: 'gym', label: 'Academia', desc: 'Conta suas séries e o descanso entre elas, com aviso quando ele acaba.', icon: 'dumbbell' },
 ];
 
 export function ModeButton({ onPress }: { onPress: () => void }) {

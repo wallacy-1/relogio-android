@@ -127,6 +127,7 @@ object Scheduler {
   /** Reagenda tudo a partir do que está salvo. Usado no boot e após mudanças de hora. */
   fun rescheduleAll(ctx: Context) {
     Kitchen.rescheduleAll(ctx)
+    Gym.reschedule(ctx)
     Store.alarms(ctx).forEach { scheduleAlarm(ctx, it) }
     val now = System.currentTimeMillis()
     Store.timers(ctx).forEach {

@@ -73,7 +73,7 @@ object Kitchen {
   /** Janela em que a etapa fica "batida" (vermelha) e pode tocar. */
   const val ALERT_WINDOW_MS = 60_000L
   const val SUMMARY_ID = 4500
-  private const val CHANNEL_ALERT = "kitchen_alert"
+  const val CHANNEL_ALERT = "kitchen_alert"
   const val EVENT_CHANGED = "onKitchenChange"
 
   /** App aberto e na frente: o card vermelho já mostra a etapa, então o aviso toca sem notificação. */
@@ -180,8 +180,8 @@ object Kitchen {
     val nm = ctx.getSystemService(NotificationManager::class.java)
     if (nm.getNotificationChannel(CHANNEL_ALERT) != null) return
     nm.createNotificationChannel(
-      NotificationChannel(CHANNEL_ALERT, "Etapas da cozinha", NotificationManager.IMPORTANCE_HIGH).apply {
-        description = "Aviso quando uma etapa de um cronômetro de cozinha bate"
+      NotificationChannel(CHANNEL_ALERT, "Avisos da cozinha e da academia", NotificationManager.IMPORTANCE_HIGH).apply {
+        description = "Etapa de um cronômetro de cozinha ou fim do descanso na academia"
         setSound(null, null) // o bipe e a voz saem do serviço, no canal de alarme
         enableVibration(false)
         lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -258,7 +258,7 @@ object Kitchen {
 
   fun showSummary(ctx: Context) {
     // enquanto um aviso toca, o resumo é a notificação do serviço em primeiro plano
-    if (KitchenService.isActive()) {
+    if (KitchenService.ownsForeground(SUMMARY_ID)) {
       KitchenService.refreshForeground()
       return
     }

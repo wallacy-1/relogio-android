@@ -35,6 +35,9 @@ class KitchenService : Service() {
 
     fun isActive() = instance != null
 
+    /** A notificação [id] é a do serviço em primeiro plano: atualizar por ele, não por notify. */
+    fun ownsForeground(id: Int) = instance?.fgId == id
+
     fun alertIntent(ctx: Context, id: String, occ: Long, name: String, label: String, voice: Boolean, sound: Boolean) =
       Intent(ctx, KitchenService::class.java).apply {
         action = ACTION_ALERT
@@ -60,6 +63,7 @@ class KitchenService : Service() {
   private val pendingSpeech = mutableListOf<String>()
   private var tone: ToneGenerator? = null
   private var wakeLock: PowerManager.WakeLock? = null
+  private var fgId = 0
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -80,8 +84,8 @@ class KitchenService : Service() {
         startedAt = System.currentTimeMillis(),
       )
       // startForegroundService exige startForeground logo, mesmo se o cronômetro sumiu nesse meio-tempo
-      val summary = Kitchen.summaryNotification(this)
-      if (!startFg(summary ?: Kitchen.alertNotification(this, a.id, a.occ, a.name, a.label)) || summary == null) {
+      val fg = fgPick()
+      if (!(if (fg != null) startFg(fg.first, fg.second) else startFg(Kitchen.SUMMARY_ID, alertNotification(a))) || fg == null) {
         if (alerts.isEmpty()) finishAll()
         return START_NOT_STICKY
       }
@@ -96,16 +100,25 @@ class KitchenService : Service() {
     return START_NOT_STICKY
   }
 
-  private fun postForeground() {
-    Kitchen.summaryNotification(this)?.let { startFg(it) }
+  /** Resumo da cozinha ou treino da academia; fica no atual enquanto existir, pois trocar de id apaga o anterior. */
+  private fun fgPick(): Pair<Int, android.app.Notification>? {
+    val gym = Gym.ongoingNotification(this)
+    if (fgId == Gym.NOTIF_ID && gym != null) return Gym.NOTIF_ID to gym
+    Kitchen.summaryNotification(this)?.let { return Kitchen.SUMMARY_ID to it }
+    return gym?.let { Gym.NOTIF_ID to it }
   }
 
-  private fun startFg(n: android.app.Notification): Boolean {
+  private fun postForeground() {
+    fgPick()?.let { startFg(it.first, it.second) }
+  }
+
+  private fun startFg(id: Int, n: android.app.Notification): Boolean {
     return try {
       ServiceCompat.startForeground(
-        this, Kitchen.SUMMARY_ID, n,
+        this, id, n,
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0,
       )
+      fgId = id
       true
     } catch (_: Exception) {
       false
@@ -116,8 +129,11 @@ class KitchenService : Service() {
   private fun postAlert(a: Alert) {
     val nm = NotificationManagerCompat.from(this)
     if (Kitchen.appVisible) nm.cancel(Kitchen.alertNotifId(a.id))
-    else if (nm.areNotificationsEnabled()) nm.notify(Kitchen.alertNotifId(a.id), Kitchen.alertNotification(this, a.id, a.occ, a.name, a.label))
+    else if (nm.areNotificationsEnabled()) nm.notify(Kitchen.alertNotifId(a.id), alertNotification(a))
   }
+
+  private fun alertNotification(a: Alert) =
+    if (a.id == Gym.ID) Gym.alertNotification(this, a.occ, a.label) else Kitchen.alertNotification(this, a.id, a.occ, a.name, a.label)
 
   private fun alive(a: Alert) = alerts.any { it === a }
 
@@ -195,6 +211,7 @@ class KitchenService : Service() {
   private fun dropStale() {
     val list = Kitchen.watches(this)
     alerts.filter { a ->
+      if (a.id == Gym.ID) return@filter !Gym.alertLive(this, a.occ)
       val w = list.find { it.id == a.id }
       w == null || !w.running || a.occ in w.acked
     }.forEach { dropAlert(it.id) }
@@ -212,11 +229,13 @@ class KitchenService : Service() {
     wakeLock = null
     // o sistema republica a notificação destacada após stopForeground, por cima de um cancel
     // logo em seguida: sem resumo ela precisa sair junto (REMOVE), senão fica presa
-    val summary = Kitchen.summaryNotification(this)
-    if (summary != null) startFg(summary)
-    ServiceCompat.stopForeground(this, if (summary != null) ServiceCompat.STOP_FOREGROUND_DETACH else ServiceCompat.STOP_FOREGROUND_REMOVE)
+    val fg = fgPick()
+    if (fg != null) startFg(fg.first, fg.second)
+    ServiceCompat.stopForeground(this, if (fg != null) ServiceCompat.STOP_FOREGROUND_DETACH else ServiceCompat.STOP_FOREGROUND_REMOVE)
     instance = null
     stopSelf()
+    // fora do serviço, a notificação do treino só sai do vermelho aqui
+    if (fg?.first != Gym.NOTIF_ID) Gym.showOngoing(this)
   }
 
   override fun onDestroy() {
@@ -235,6 +254,9 @@ class KitchenActionReceiver : BroadcastReceiver() {
     const val ACTION_FIRE = "expo.modules.clocknative.KITCHEN_FIRE"
     const val ACTION_ACK = "expo.modules.clocknative.KITCHEN_ACK"
     const val ACTION_SNOOZE = "expo.modules.clocknative.KITCHEN_SNOOZE"
+    const val ACTION_GYM_DONE = "expo.modules.clocknative.GYM_DONE"
+    const val ACTION_GYM_SKIP = "expo.modules.clocknative.GYM_SKIP"
+    const val ACTION_GYM_EXTEND = "expo.modules.clocknative.GYM_EXTEND"
 
     fun pending(ctx: Context, action: String, id: String, occ: Long, code: Int): PendingIntent =
       PendingIntent.getBroadcast(
@@ -250,15 +272,16 @@ class KitchenActionReceiver : BroadcastReceiver() {
   override fun onReceive(ctx: Context, intent: Intent) {
     val id = intent.getStringExtra("id") ?: intent.getStringExtra(Scheduler.EXTRA_ID) ?: return
     when (intent.action) {
-      ACTION_ACK -> {
+      ACTION_ACK, ACTION_GYM_SKIP -> if (id == Gym.ID) Gym.skip(ctx) else {
         Kitchen.ack(ctx, id, intent.getLongExtra("occ", -1))
         KitchenService.drop(id)
       }
-      ACTION_SNOOZE -> {
+      ACTION_SNOOZE, ACTION_GYM_EXTEND -> if (id == Gym.ID) Gym.extend(ctx) else {
         Kitchen.snooze(ctx, id, intent.getLongExtra("occ", -1))
         KitchenService.drop(id)
       }
-      else -> Kitchen.onFire(ctx, id)
+      ACTION_GYM_DONE -> Gym.done(ctx)
+      else -> if (id == Gym.ID) Gym.onFire(ctx) else Kitchen.onFire(ctx, id)
     }
   }
 }

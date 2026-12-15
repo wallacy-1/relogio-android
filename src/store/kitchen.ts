@@ -10,7 +10,7 @@ import { uid } from '@/lib/time';
 
 import { useHistory } from './history';
 
-export type StopwatchMode = 'standard' | 'kitchen';
+export type StopwatchMode = 'standard' | 'kitchen' | 'gym';
 
 export type KTab = { id: string; name: string };
 
