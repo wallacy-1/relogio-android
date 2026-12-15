@@ -9,8 +9,17 @@
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
   <application>
+    <provider
+      android:name="expo.modules.clocknative.UpdateFileProvider"
+      android:authorities="${applicationId}.updates"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
+    </provider>
+
     <receiver android:name="expo.modules.clocknative.AlarmReceiver" android:exported="false" android:process=":ring" />
 
     <receiver android:name="expo.modules.clocknative.SnoozeCancelReceiver" android:exported="false" />

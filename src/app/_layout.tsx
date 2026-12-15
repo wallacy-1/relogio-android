@@ -9,10 +9,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { UpdateSheet } from '@/components/UpdateSheet';
 import ClockNative from '@/lib/native';
 import { useAlarms } from '@/store/alarms';
 import { syncSettingsToNative, useSettings } from '@/store/settings';
 import { useTimers } from '@/store/timers';
+import { useUpdateCheck } from '@/store/update';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -70,6 +72,7 @@ export default function RootLayout() {
   const loaded = fontsLoaded && hydrated;
 
   useNativeSync();
+  useUpdateCheck();
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(t.bg).catch(() => {});
@@ -97,6 +100,7 @@ export default function RootLayout() {
         {/* fora dos guards: um toque sempre precisa abrir sua tela */}
         <Stack.Screen name="ringing" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
+      {onboarded && <UpdateSheet />}
     </SafeAreaProvider>
   );
 }

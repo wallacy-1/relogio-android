@@ -8,6 +8,7 @@ import { Txt } from '@/components/Txt';
 import { Btn, Seg, SettingRow, StackHeader, Tag, Toggle, tap } from '@/components/ui';
 import ClockNative, { type Permissions } from '@/lib/native';
 import { SOUNDS, useSettings, type Sound } from '@/store/settings';
+import { currentVersion, useUpdate } from '@/store/update';
 import { alpha, radius, shadow, useTheme } from '@/theme';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -19,6 +20,32 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       </Txt>
       {children}
     </View>
+  );
+}
+
+function AboutSection() {
+  const t = useTheme();
+  const checking = useUpdate((u) => u.checking);
+  const [msg, setMsg] = useState('');
+  const onCheck = () => {
+    setMsg('');
+    useUpdate
+      .getState()
+      .check(true)
+      .then((newer) => !newer && setMsg('Você já está na versão mais recente.'))
+      .catch(() => setMsg('Sem conexão. Tente de novo mais tarde.'));
+  };
+  return (
+    <Section title="Sobre">
+      <SettingRow label={`Versão ${currentVersion()}`}>
+        <Btn label={checking ? 'Procurando…' : 'Procurar atualização'} variant="secondary" disabled={checking} onPress={onCheck} />
+      </SettingRow>
+      {msg ? (
+        <Txt size={13} color={alpha(t.text, 74)} style={{ paddingBottom: 10 }}>
+          {msg}
+        </Txt>
+      ) : null}
+    </Section>
   );
 }
 
@@ -177,6 +204,7 @@ export default function SettingsScreen() {
             </View>
           )}
         </View>
+        <AboutSection />
       </ScrollView>
     </View>
   );

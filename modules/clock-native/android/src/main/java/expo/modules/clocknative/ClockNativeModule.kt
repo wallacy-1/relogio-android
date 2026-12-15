@@ -167,6 +167,16 @@ class ClockNativeModule : Module() {
     }
 
     Function("updateWidgets") { Widgets.updateAll(ctx) }
+
+    Function("getAppVersion") { Updater.version(ctx) }
+
+    Function("downloadUpdate") { url: String, version: String -> Updater.download(ctx, url, version) }
+
+    Function("getUpdateStatus") { Updater.status(ctx) }
+
+    Function("clearUpdate") { Updater.clear(ctx) }
+
+    Function("installUpdate") { sha256: String -> Updater.install(ctx, sha256) { openSettings(it) } }
   }
 
   private fun sendRingAction(action: String) {

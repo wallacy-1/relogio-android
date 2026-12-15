@@ -23,6 +23,8 @@ export type NativeAlarm = {
 
 export type Permissions = { notifications: boolean; exactAlarms: boolean; fullScreen: boolean };
 
+export type UpdateStatus = { status: 'none' | 'running' | 'done' | 'failed'; done: number; total: number; version: string };
+
 type Events = {
   onRingStart: (info: RingInfo) => void;
   onRingStop: (info: RingInfo) => void;
@@ -62,6 +64,12 @@ declare class ClockNativeModule extends NativeModule<Events> {
   openExactAlarmSettings(): void;
   openFullScreenSettings(): void;
   updateWidgets(): void;
+  getAppVersion(): string;
+  downloadUpdate(url: string, version: string): void;
+  getUpdateStatus(): UpdateStatus;
+  clearUpdate(): void;
+  /** sha256 vazio pula a conferência do arquivo. */
+  installUpdate(sha256: string): 'ok' | 'missing' | 'corrupt';
 }
 
 // Opcional: sem o módulo (ex.: Expo Go) o app ainda abre, só sem alarmes do sistema.
