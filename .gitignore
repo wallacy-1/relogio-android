@@ -45,3 +45,6 @@ yarn-error.*
 build/
 *.hprof
 local.properties
+
+# chave de assinatura do release (fazer backup fora do repo)
+credentials/
